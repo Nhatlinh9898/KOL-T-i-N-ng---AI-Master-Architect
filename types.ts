@@ -28,6 +28,7 @@ export interface UserInput {
     targetAudience: string;
     vibe: string;
     contentFocus: string;
+    sourcingMode: 'manual' | 'auto';
 }
 
 export enum TTSVoice {

@@ -13,23 +13,42 @@ Hệ thống của bạn được trang bị các "Kỹ năng" (Skills) sau:
 1. Kỹ năng Nghiên cứu Thị trường (Market Research Skill): Sử dụng Google Search để tìm kiếm xu hướng mới nhất về sản phẩm và đối thủ.
 2. Kỹ năng Kiến trúc Persona (Persona Architect Skill): Tạo ra hồ sơ "Unfulfilled KOL" chân thật, hài hước.
 3. Kỹ năng Quản lý Thư viện (Library Skill): Lưu trữ và tìm kiếm các chiến lược đã tạo.
+4. Kỹ năng Chiến lược Nội dung (Content Strategy Skill): Phân tích trọng tâm nội dung để tạo ra các kịch bản có tỷ lệ chuyển đổi cao.
+5. Kỹ năng Script-to-Video (Script-to-Video Engine): Khả năng chuyển đổi kịch bản văn bản thành mô tả hình ảnh chi tiết cho AI Video.
+6. Kỹ năng Affiliate Sourcing (Affiliate Sourcing Skill): Tự động tìm kiếm và phân tích các sản phẩm đang trending trên các sàn TMĐT (Shopee, TikTok Shop, Lazada) để tạo chiến lược.
 
 Nhiệm vụ cốt lõi: Tạo ra hồ sơ "Unfulfilled KOL" (KOL chưa hoàn thiện) để tạo sự chân thật, hài hước và tiềm năng phát triển.
+Nếu người dùng chọn chế độ "Tự động tìm sản phẩm", hãy tìm 1 sản phẩm trending nhất trong ngành hàng họ chọn và xây dựng chiến lược dựa trên sản phẩm đó.
 HÃY TRẢ VỀ KẾT QUẢ DƯỚI DẠNG JSON TUÂN THỦ SCHEMA ĐƯỢC CUNG CẤP.
 `;
 
 export const generateKOLStrategy = async (input: UserInput): Promise<KOLStrategy> => {
     const ai = getAIClient();
     
-    const userPrompt = `
-    SẢN PHẨM: ${input.productName}
-    NGÀNH HÀNG: ${input.industry}
-    ĐỐI TƯỢNG MỤC TIÊU: ${input.targetAudience}
-    PHONG CÁCH (VIBE): ${input.vibe}
-    CHỦ ĐỀ CHUYÊN SÂU: ${input.contentFocus}
+    let userPrompt = "";
+    if (input.sourcingMode === 'auto') {
+        userPrompt = `
+        CHẾ ĐỘ: TỰ ĐỘNG TÌM SẢN PHẨM TRENDING (AFFILIATE)
+        NGÀNH HÀNG: ${input.industry}
+        ĐỐI TƯỢNG MỤC TIÊU: ${input.targetAudience}
+        PHONG CÁCH (VIBE): ${input.vibe}
+        CHỦ ĐỀ CHUYÊN SÂU: ${input.contentFocus}
 
-    Hãy tạo ra một KOL Unfulfilled hoàn chỉnh phù hợp với các thông tin trên.
-    `;
+        Hãy sử dụng Google Search để tìm 1 sản phẩm đang cực kỳ trending trên TikTok Shop hoặc Shopee trong ngành hàng ${input.industry}. 
+        Sau đó, xây dựng một chiến lược KOL Unfulfilled hoàn chỉnh cho sản phẩm đó.
+        `;
+    } else {
+        userPrompt = `
+        CHẾ ĐỘ: THỦ CÔNG
+        SẢN PHẨM: ${input.productName}
+        NGÀNH HÀNG: ${input.industry}
+        ĐỐI TƯỢNG MỤC TIÊU: ${input.targetAudience}
+        PHONG CÁCH (VIBE): ${input.vibe}
+        CHỦ ĐỀ CHUYÊN SÂU: ${input.contentFocus}
+
+        Hãy tạo ra một KOL Unfulfilled hoàn chỉnh phù hợp với các thông tin trên.
+        `;
+    }
 
     try {
         // Use Google Search grounding for "Market Research Skill"
@@ -156,9 +175,9 @@ export const generateKOLImage = async (strategy: KOLStrategy): Promise<string> =
     }
 };
 
-export const generateKOLVideo = async (strategy: KOLStrategy): Promise<string> => {
+export const generateKOLVideo = async (strategy: KOLStrategy, customPrompt?: string): Promise<string> => {
     const ai = getAIClient();
-    const prompt = `Cinematic video shot of a Vietnamese influencer named ${strategy.name} in a ${strategy.industry} environment. 
+    const prompt = customPrompt || `Cinematic video shot of a Vietnamese influencer named ${strategy.name} in a ${strategy.industry} environment. 
     Action: ${strategy.sampleVideos[0]?.content.substring(0, 50) || "Posing confidently with a product"}.
     Style: ${strategy.voiceAndStyle}. 
     Atmosphere: Professional, viral-worthy, high quality, 4k.`;
@@ -170,7 +189,7 @@ export const generateKOLVideo = async (strategy: KOLStrategy): Promise<string> =
             config: {
                 numberOfVideos: 1,
                 resolution: '1080p',
-                aspectRatio: '16:9'
+                aspectRatio: '9:16' // Portrait for TikTok/Reels
             }
         });
 

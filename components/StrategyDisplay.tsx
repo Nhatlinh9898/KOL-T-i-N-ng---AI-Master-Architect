@@ -10,10 +10,41 @@ interface StrategyDisplayProps {
 const StrategyDisplay: React.FC<StrategyDisplayProps> = ({ strategy }) => {
   const [generatedImage, setGeneratedImage] = useState<string | null>(null);
   const [generatedVideo, setGeneratedVideo] = useState<string | null>(null);
+  const [scriptVideos, setScriptVideos] = useState<Record<number, string>>({});
+  const [loadingScripts, setLoadingScripts] = useState<Record<number, boolean>>({});
   const [isGeneratingVisuals, setIsGeneratingVisuals] = useState(false);
   const [visualError, setVisualError] = useState<string | null>(null);
 
   if (!strategy) return null;
+
+  const handleGenerateScriptVideo = async (idx: number, script: any) => {
+    if (!strategy) return;
+    setLoadingScripts(prev => ({ ...prev, [idx]: true }));
+    try {
+        // Check for API Key selection for Veo
+        if ((window as any).aistudio) {
+            const hasKey = await (window as any).aistudio.hasSelectedApiKey();
+            if (!hasKey) {
+                await (window as any).aistudio.openSelectKey();
+            }
+        }
+
+        const prompt = `A high-quality 9:16 vertical video for TikTok/Reels. 
+        Character: Vietnamese KOL ${strategy.name}, ${strategy.voiceAndStyle}.
+        Scene: ${script.content}.
+        Hook action: ${script.hook}.
+        Environment: Professional ${strategy.industry} setting.
+        Cinematic lighting, 4k, viral aesthetic.`;
+
+        const videoUrl = await generateKOLVideo(strategy, prompt);
+        setScriptVideos(prev => ({ ...prev, [idx]: videoUrl }));
+    } catch (error) {
+        console.error("Script Video Gen Error", error);
+        alert("Không thể tạo video cho kịch bản này. Vui lòng thử lại.");
+    } finally {
+        setLoadingScripts(prev => ({ ...prev, [idx]: false }));
+    }
+  };
 
   const handleGenerateVisuals = async () => {
     if (!strategy) return;
@@ -242,7 +273,35 @@ const StrategyDisplay: React.FC<StrategyDisplayProps> = ({ strategy }) => {
                              <p className="text-slate-200 whitespace-pre-line">{video.content}</p>
                         </div>
                         
-                        <VoiceStudio textToRead={`${video.hook}. ${video.content}`} label={`Đọc Kịch bản Video ${idx+1}`} />
+                        <div className="flex flex-col md:flex-row gap-4 items-start">
+                            <div className="flex-1 w-full">
+                                <VoiceStudio textToRead={`${video.hook}. ${video.content}`} label={`Đọc Kịch bản Video ${idx+1}`} />
+                            </div>
+                            <div className="shrink-0">
+                                {scriptVideos[idx] ? (
+                                    <div className="w-full md:w-48 aspect-[9/16] bg-black rounded-lg overflow-hidden border border-brand-500/30 shadow-xl">
+                                        <video src={scriptVideos[idx]} controls className="w-full h-full object-cover" />
+                                    </div>
+                                ) : (
+                                    <button
+                                        onClick={() => handleGenerateScriptVideo(idx, video)}
+                                        disabled={loadingScripts[idx]}
+                                        className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-500 disabled:bg-slate-700 text-white text-xs font-bold rounded-lg transition-all shadow-lg"
+                                    >
+                                        {loadingScripts[idx] ? (
+                                            <>
+                                                <div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                                                Đang Render...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <span>🎬</span> Tạo Video AI (Veo)
+                                            </>
+                                        )}
+                                    </button>
+                                )}
+                            </div>
+                        </div>
                     </div>
                 </div>
             ))}

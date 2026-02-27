@@ -34,6 +34,7 @@ const InputForm: React.FC<InputFormProps> = ({ onSubmit, isLoading }) => {
     targetAudience: AUDIENCES[0],
     vibe: VIBES[0],
     contentFocus: CONTENT_FOCUS[0],
+    sourcingMode: 'manual',
   });
 
   const handleChange = (field: keyof UserInput, value: string) => {
@@ -67,17 +68,52 @@ const InputForm: React.FC<InputFormProps> = ({ onSubmit, isLoading }) => {
               <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
               Library Skill
             </div>
+            <div className="flex items-center gap-2 px-3 py-1 bg-orange-500/10 border border-orange-500/30 rounded-full text-[10px] font-bold text-orange-400 uppercase tracking-widest">
+              <span className="w-2 h-2 bg-orange-500 rounded-full animate-pulse"></span>
+              Content Strategy Skill
+            </div>
+            <div className="flex items-center gap-2 px-3 py-1 bg-blue-500/10 border border-blue-500/30 rounded-full text-[10px] font-bold text-blue-400 uppercase tracking-widest">
+              <span className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></span>
+              Script-to-Video Engine
+            </div>
+            <div className="flex items-center gap-2 px-3 py-1 bg-yellow-500/10 border border-yellow-500/30 rounded-full text-[10px] font-bold text-yellow-400 uppercase tracking-widest">
+              <span className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></span>
+              Affiliate Sourcing Skill
+            </div>
+          </div>
+
+          {/* Sourcing Mode Toggle */}
+          <div className="space-y-2">
+            <label className="block text-brand-300 text-sm font-semibold tracking-wider uppercase">
+              1. Chế độ chọn sản phẩm
+            </label>
+            <div className="flex gap-4">
+              <button
+                type="button"
+                onClick={() => handleChange('sourcingMode', 'manual')}
+                className={`flex-1 py-3 rounded-xl border font-bold transition-all ${formData.sourcingMode === 'manual' ? 'bg-brand-600 border-brand-500 text-white' : 'bg-slate-900/50 border-slate-700 text-slate-400 hover:border-slate-600'}`}
+              >
+                Nhập thủ công
+              </button>
+              <button
+                type="button"
+                onClick={() => handleChange('sourcingMode', 'auto')}
+                className={`flex-1 py-3 rounded-xl border font-bold transition-all ${formData.sourcingMode === 'auto' ? 'bg-brand-600 border-brand-500 text-white' : 'bg-slate-900/50 border-slate-700 text-slate-400 hover:border-slate-600'}`}
+              >
+                Tự động tìm (Affiliate)
+              </button>
+            </div>
           </div>
 
           {/* Product Name */}
-          <div className="space-y-2">
+          <div className={`space-y-2 transition-all duration-300 ${formData.sourcingMode === 'auto' ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
             <label className="block text-brand-300 text-sm font-semibold tracking-wider uppercase">
-              1. Sản phẩm / Dịch vụ của bạn
+              2. Sản phẩm / Dịch vụ của bạn
             </label>
             <textarea
-              required
+              required={formData.sourcingMode === 'manual'}
               rows={3}
-              placeholder="Ví dụ: Máy hút bụi cầm tay X2000, giá 2 triệu, dành cho người lười dọn nhà..."
+              placeholder={formData.sourcingMode === 'auto' ? "Hệ thống sẽ tự động tìm sản phẩm trending..." : "Ví dụ: Máy hút bụi cầm tay X2000, giá 2 triệu, dành cho người lười dọn nhà..."}
               className="w-full bg-slate-900/50 border border-slate-600 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all resize-none"
               value={formData.productName}
               onChange={(e) => handleChange('productName', e.target.value)}
@@ -88,7 +124,7 @@ const InputForm: React.FC<InputFormProps> = ({ onSubmit, isLoading }) => {
             {/* Industry */}
             <div className="space-y-2">
               <label className="block text-brand-300 text-sm font-semibold tracking-wider uppercase">
-                2. Ngành hàng
+                3. Ngành hàng
               </label>
               <div className="relative">
                 <select
@@ -105,7 +141,7 @@ const InputForm: React.FC<InputFormProps> = ({ onSubmit, isLoading }) => {
             {/* Target Audience */}
             <div className="space-y-2">
               <label className="block text-brand-300 text-sm font-semibold tracking-wider uppercase">
-                3. Khách hàng mục tiêu
+                4. Khách hàng mục tiêu
               </label>
               <div className="relative">
                 <select
@@ -122,7 +158,7 @@ const InputForm: React.FC<InputFormProps> = ({ onSubmit, isLoading }) => {
              {/* Vibe */}
              <div className="space-y-2">
               <label className="block text-brand-300 text-sm font-semibold tracking-wider uppercase">
-                4. Phong cách (Vibe)
+                5. Phong cách (Vibe)
               </label>
               <div className="relative">
                 <select
@@ -139,7 +175,7 @@ const InputForm: React.FC<InputFormProps> = ({ onSubmit, isLoading }) => {
              {/* Content Focus */}
              <div className="space-y-2">
               <label className="block text-brand-300 text-sm font-semibold tracking-wider uppercase">
-                5. Trọng tâm nội dung
+                6. Trọng tâm nội dung
               </label>
               <div className="relative">
                 <select
@@ -157,9 +193,9 @@ const InputForm: React.FC<InputFormProps> = ({ onSubmit, isLoading }) => {
           <div className="pt-4">
             <button
               type="submit"
-              disabled={isLoading || !formData.productName.trim()}
+              disabled={isLoading || (formData.sourcingMode === 'manual' && !formData.productName.trim())}
               className={`w-full py-4 rounded-xl font-display font-bold text-lg tracking-widest uppercase transition-all duration-300 ${
-                isLoading || !formData.productName.trim()
+                isLoading || (formData.sourcingMode === 'manual' && !formData.productName.trim())
                   ? 'bg-slate-700 text-slate-400 cursor-not-allowed'
                   : 'bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white shadow-lg shadow-brand-500/30 transform hover:-translate-y-1'
               }`}
