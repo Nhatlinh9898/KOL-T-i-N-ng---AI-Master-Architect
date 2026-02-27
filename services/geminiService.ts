@@ -44,9 +44,9 @@ export const generateKOLStrategy = async (input: UserInput): Promise<KOLStrategy
     `;
 
     try {
-        // Upgrade to gemini-3-pro-preview for complex JSON generation tasks to avoid truncation
+        // Upgrade to gemini-3.1-pro-preview for complex JSON generation tasks
         const response = await ai.models.generateContent({
-            model: 'gemini-3-pro-preview',
+            model: 'gemini-3.1-pro-preview',
             contents: userPrompt,
             config: {
                 systemInstruction: KOL_SYSTEM_PROMPT,
@@ -143,13 +143,14 @@ export const generateKOLImage = async (strategy: KOLStrategy): Promise<string> =
 
     try {
         const response = await ai.models.generateContent({
-            model: 'gemini-2.5-flash-image',
+            model: 'gemini-3.1-flash-image-preview',
             contents: {
                 parts: [{ text: prompt }]
             },
             config: {
                  imageConfig: {
                     aspectRatio: "1:1",
+                    imageSize: "1K"
                 },
             }
         });
