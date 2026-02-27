@@ -9,7 +9,9 @@ interface InputFormProps {
 const INDUSTRIES = [
   "Thời Trang (Fashion)", "Điện Tử & Công Nghệ (Tech)", "Nhà Cửa & Đời Sống (Home)", 
   "Sức Khỏe & Làm Đẹp (Beauty)", "Mẹ & Bé (Mom & Baby)", "Thực Phẩm & Đồ Uống (F&B)", 
-  "Sách & Giáo Dục (Edu)", "Thể Thao & Du Lịch (Travel)"
+  "Sách & Giáo Dục (Edu)", "Thể Thao & Du Lịch (Travel)", "Ô tô & Xe máy", 
+  "Bất động sản", "Dịch vụ số (SaaS/App)", "Thú cưng (Pets)", "Đồ thủ công (Handmade)",
+  "Tài chính & Bảo hiểm", "Nông nghiệp & Đặc sản", "Khác (Tự định nghĩa)"
 ];
 
 const AUDIENCES = [
@@ -75,6 +77,10 @@ const InputForm: React.FC<InputFormProps> = ({ onSubmit, isLoading }) => {
             <div className="flex items-center gap-2 px-3 py-1 bg-blue-500/10 border border-blue-500/30 rounded-full text-[10px] font-bold text-blue-400 uppercase tracking-widest">
               <span className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></span>
               Script-to-Video Engine
+            </div>
+            <div className="flex items-center gap-2 px-3 py-1 bg-pink-500/10 border border-pink-500/30 rounded-full text-[10px] font-bold text-pink-400 uppercase tracking-widest">
+              <span className="w-2 h-2 bg-pink-500 rounded-full animate-pulse"></span>
+              Multi-Category Intelligence
             </div>
             <div className="flex items-center gap-2 px-3 py-1 bg-yellow-500/10 border border-yellow-500/30 rounded-full text-[10px] font-bold text-yellow-400 uppercase tracking-widest">
               <span className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></span>
