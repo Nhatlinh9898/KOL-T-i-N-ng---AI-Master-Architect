@@ -11,6 +11,7 @@ Bạn là KOL Master AI - Một siêu trí tuệ chuyên kiến tạo các chi�
 Nhiệm vụ cốt lõi: Tạo ra hồ sơ "Unfulfilled KOL" (KOL chưa hoàn thiện) để tạo sự chân thật, hài hước và tiềm năng phát triển.
 
 HÃY TRẢ VỀ KẾT QUẢ DƯỚI DẠNG JSON TUÂN THỦ SCHEMA ĐƯỢC CUNG CẤP.
+QUAN TRỌNG: ĐẢM BẢO JSON HOÀN CHỈNH, KHÔNG BỊ CẮT NGANG.
 
 Yêu cầu chi tiết cho từng trường JSON:
 1. name: Tên ngắn gọn, hiện đại, dễ nhớ (Tiếng Việt hoặc Anh-Việt).
@@ -43,8 +44,9 @@ export const generateKOLStrategy = async (input: UserInput): Promise<KOLStrategy
     `;
 
     try {
+        // Upgrade to gemini-3-pro-preview for complex JSON generation tasks to avoid truncation
         const response = await ai.models.generateContent({
-            model: 'gemini-3-flash-preview',
+            model: 'gemini-3-pro-preview',
             contents: userPrompt,
             config: {
                 systemInstruction: KOL_SYSTEM_PROMPT,
@@ -88,7 +90,13 @@ export const generateKOLStrategy = async (input: UserInput): Promise<KOLStrategy
         });
 
         if (response.text) {
-            return JSON.parse(response.text) as KOLStrategy;
+            try {
+                return JSON.parse(response.text) as KOLStrategy;
+            } catch (parseError) {
+                console.error("JSON Parse Failed:", parseError);
+                console.error("Raw Response:", response.text);
+                throw new Error("Dữ liệu từ AI bị lỗi định dạng. Vui lòng thử lại.");
+            }
         }
         throw new Error("Không nhận được phản hồi từ AI.");
     } catch (error) {
@@ -120,6 +128,78 @@ export const generateSpeech = async (req: TTSRequest): Promise<string> => {
         return base64Audio;
     } catch (error) {
         console.error("TTS Error:", error);
+        throw error;
+    }
+};
+
+export const generateKOLImage = async (strategy: KOLStrategy): Promise<string> => {
+    const ai = getAIClient();
+    const prompt = `A high-quality, photorealistic portrait of a Vietnamese influencer (KOL) named ${strategy.name}. 
+    Industry context: ${strategy.industry}. 
+    Style/Vibe: ${strategy.voiceAndStyle}. 
+    Key feature: ${strategy.usp}. 
+    Lighting: Professional studio lighting or cinematic natural light. 
+    Resolution: 4k, highly detailed, sharp focus.`;
+
+    try {
+        const response = await ai.models.generateContent({
+            model: 'gemini-2.5-flash-image',
+            contents: {
+                parts: [{ text: prompt }]
+            },
+            config: {
+                 imageConfig: {
+                    aspectRatio: "1:1",
+                },
+            }
+        });
+
+        for (const part of response.candidates?.[0]?.content?.parts || []) {
+            if (part.inlineData) {
+                return part.inlineData.data;
+            }
+        }
+        throw new Error("Không tìm thấy dữ liệu hình ảnh trong phản hồi.");
+    } catch (error) {
+        console.error("Image Gen Error:", error);
+        throw error;
+    }
+};
+
+export const generateKOLVideo = async (strategy: KOLStrategy): Promise<string> => {
+    const ai = getAIClient();
+    const prompt = `Cinematic video shot of a Vietnamese influencer named ${strategy.name} in a ${strategy.industry} environment. 
+    Action: ${strategy.sampleVideos[0]?.content.substring(0, 50) || "Posing confidently with a product"}.
+    Style: ${strategy.voiceAndStyle}. 
+    Atmosphere: Professional, viral-worthy, high quality, 4k.`;
+
+    try {
+        let operation = await ai.models.generateVideos({
+            model: 'veo-3.1-fast-generate-preview',
+            prompt: prompt,
+            config: {
+                numberOfVideos: 1,
+                resolution: '1080p',
+                aspectRatio: '16:9'
+            }
+        });
+
+        while (!operation.done) {
+            await new Promise(resolve => setTimeout(resolve, 5000)); // Poll every 5s
+            operation = await ai.operations.getVideosOperation({ operation: operation });
+        }
+
+        const downloadLink = operation.response?.generatedVideos?.[0]?.video?.uri;
+        if (!downloadLink) throw new Error("Không tạo được video URI.");
+        
+        // We return the raw link. The frontend will append the key when fetching/displaying if needed, 
+        // but typically the browser needs the key to fetch the blob.
+        // However, for the <video src="..."> tag, we need to proxy or append the key.
+        // The instructions say: "The response.body contains the MP4 bytes. You must append an API key when fetching from the download link."
+        
+        return `${downloadLink}&key=${process.env.API_KEY}`;
+    } catch (error) {
+        console.error("Video Gen Error:", error);
         throw error;
     }
 };

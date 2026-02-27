@@ -17,6 +17,18 @@ const App: React.FC = () => {
     try {
       const result = await generateKOLStrategy(input);
       setStrategy(result);
+
+      // Save to backend engine
+      try {
+        await fetch('/api/strategies', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(result),
+        });
+      } catch (saveErr) {
+        console.warn("Backend save failed, but strategy was generated:", saveErr);
+      }
+
       // Auto scroll to results
       setTimeout(() => {
         const resultElement = document.getElementById('results-section');

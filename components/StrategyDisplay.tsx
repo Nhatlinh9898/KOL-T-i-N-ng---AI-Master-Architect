@@ -1,13 +1,64 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { KOLStrategy } from '../types';
 import VoiceStudio from './VoiceStudio';
+import { generateKOLImage, generateKOLVideo } from '../services/geminiService';
 
 interface StrategyDisplayProps {
   strategy: KOLStrategy | null;
 }
 
 const StrategyDisplay: React.FC<StrategyDisplayProps> = ({ strategy }) => {
+  const [generatedImage, setGeneratedImage] = useState<string | null>(null);
+  const [generatedVideo, setGeneratedVideo] = useState<string | null>(null);
+  const [isGeneratingVisuals, setIsGeneratingVisuals] = useState(false);
+  const [visualError, setVisualError] = useState<string | null>(null);
+
   if (!strategy) return null;
+
+  const handleGenerateVisuals = async () => {
+    if (!strategy) return;
+    setIsGeneratingVisuals(true);
+    setVisualError(null);
+
+    try {
+        // Check for API Key selection for Veo
+        if ((window as any).aistudio) {
+            const hasKey = await (window as any).aistudio.hasSelectedApiKey();
+            if (!hasKey) {
+                await (window as any).aistudio.openSelectKey();
+                // Check again to be safe, though we proceed optimistically
+            }
+        }
+
+        // Parallel generation for speed
+        const imgPromise = generateKOLImage(strategy);
+        const videoPromise = generateKOLVideo(strategy);
+
+        const [imgBase64, videoUrl] = await Promise.allSettled([imgPromise, videoPromise]);
+
+        if (imgBase64.status === 'fulfilled') {
+            setGeneratedImage(imgBase64.value);
+        } else {
+            console.error("Image gen failed", imgBase64.reason);
+        }
+
+        if (videoUrl.status === 'fulfilled') {
+            setGeneratedVideo(videoUrl.value);
+        } else {
+            console.error("Video gen failed", videoUrl.reason);
+        }
+
+        if (imgBase64.status === 'rejected' && videoUrl.status === 'rejected') {
+            setVisualError("Không thể tạo hình ảnh và video. Vui lòng kiểm tra lại kết nối hoặc hạn mức API.");
+        }
+
+    } catch (error) {
+        console.error("Visual Gen Error", error);
+        setVisualError("Đã xảy ra lỗi trong quá trình tạo Visual.");
+    } finally {
+        setIsGeneratingVisuals(false);
+    }
+  };
 
   return (
     <div className="w-full max-w-5xl mx-auto space-y-8 animate-fade-in pb-20">
@@ -18,9 +69,24 @@ const StrategyDisplay: React.FC<StrategyDisplayProps> = ({ strategy }) => {
            <span className="text-9xl font-display font-bold text-white">01</span>
         </div>
         <div className="relative z-10 flex flex-col md:flex-row gap-8 items-start">
-            <div className="w-24 h-24 md:w-32 md:h-32 rounded-full bg-gradient-to-br from-brand-400 to-indigo-600 flex items-center justify-center shadow-2xl shadow-brand-500/30 shrink-0">
-                <span className="text-4xl">😎</span>
+            <div className="shrink-0 flex flex-col items-center gap-4">
+                <div className="w-32 h-32 md:w-40 md:h-40 rounded-full bg-gradient-to-br from-brand-400 to-indigo-600 flex items-center justify-center shadow-2xl shadow-brand-500/30 overflow-hidden border-4 border-slate-800">
+                    {generatedImage ? (
+                        <img src={`data:image/png;base64,${generatedImage}`} alt="KOL Avatar" className="w-full h-full object-cover" />
+                    ) : (
+                        <span className="text-4xl">😎</span>
+                    )}
+                </div>
+                {!generatedImage && !isGeneratingVisuals && (
+                    <button 
+                        onClick={handleGenerateVisuals}
+                        className="text-xs bg-brand-600 hover:bg-brand-500 text-white px-3 py-1 rounded-full shadow-lg transition-all animate-pulse"
+                    >
+                        Tạo Avatar AI
+                    </button>
+                )}
             </div>
+            
             <div className="flex-1 space-y-4">
                 <div className="flex flex-wrap items-center gap-3">
                     <h2 className="text-4xl font-display font-bold text-white">{strategy.name}</h2>
@@ -50,6 +116,72 @@ const StrategyDisplay: React.FC<StrategyDisplayProps> = ({ strategy }) => {
                      <h3 className="text-sm font-bold text-luxury-gold uppercase tracking-wider mb-2">USP (Điểm Độc Đáo)</h3>
                      <p className="text-lg text-white font-medium">{strategy.usp}</p>
                 </div>
+            </div>
+        </div>
+      </div>
+
+      {/* VISUAL ENGINE SECTION */}
+      <div className="bg-slate-900/60 border border-brand-500/20 rounded-2xl p-6 md:p-8 relative overflow-hidden">
+        <div className="absolute inset-0 bg-brand-500/5 pointer-events-none"></div>
+        <div className="relative z-10">
+            <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+                <h3 className="text-2xl font-display font-bold text-white flex items-center gap-2">
+                    <span className="text-brand-400">✨</span> Visual Identity Engine
+                </h3>
+                {!generatedVideo && !isGeneratingVisuals && (
+                    <button
+                        onClick={handleGenerateVisuals}
+                        className="bg-gradient-to-r from-purple-600 to-brand-600 hover:from-purple-500 hover:to-brand-500 text-white font-bold py-3 px-6 rounded-xl shadow-lg shadow-brand-500/20 transition-all transform hover:-translate-y-1"
+                    >
+                        Kích Hoạt Visual (Ảnh & Video)
+                    </button>
+                )}
+            </div>
+
+            {visualError && (
+                <div className="mb-4 p-3 bg-red-900/30 border border-red-500/30 rounded-lg text-red-300 text-sm text-center">
+                    {visualError}
+                </div>
+            )}
+
+            {isGeneratingVisuals && (
+                <div className="flex flex-col items-center justify-center py-12 space-y-4">
+                    <div className="relative w-16 h-16">
+                        <div className="absolute top-0 left-0 w-full h-full border-4 border-brand-500/30 rounded-full"></div>
+                        <div className="absolute top-0 left-0 w-full h-full border-4 border-t-brand-500 rounded-full animate-spin"></div>
+                    </div>
+                    <p className="text-brand-300 animate-pulse font-medium">Đang khởi tạo nhân vật ảo & render video (Veo AI)...</p>
+                    <p className="text-slate-500 text-xs">Quá trình này có thể mất 1-2 phút.</p>
+                </div>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                {generatedImage && (
+                    <div className="space-y-2 animate-fade-in">
+                        <h4 className="text-slate-400 text-sm font-bold uppercase tracking-wider">Chân Dung Chính (AI Portrait)</h4>
+                        <div className="rounded-xl overflow-hidden border border-slate-700 shadow-2xl relative group">
+                            <img src={`data:image/png;base64,${generatedImage}`} alt="Full Portrait" className="w-full h-auto object-cover transform group-hover:scale-105 transition-transform duration-700" />
+                        </div>
+                    </div>
+                )}
+                
+                {generatedVideo && (
+                    <div className="space-y-2 animate-fade-in">
+                        <h4 className="text-slate-400 text-sm font-bold uppercase tracking-wider">Video Intro (Veo 1080p)</h4>
+                        <div className="rounded-xl overflow-hidden border border-slate-700 shadow-2xl bg-black">
+                            <video 
+                                controls 
+                                autoPlay 
+                                loop 
+                                className="w-full h-full object-cover aspect-video"
+                                src={generatedVideo}
+                            >
+                                Trình duyệt của bạn không hỗ trợ video.
+                            </video>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-2">*Video được tạo bởi mô hình Veo 3.1</p>
+                    </div>
+                )}
             </div>
         </div>
       </div>
