@@ -53,6 +53,22 @@ const InputForm: React.FC<InputFormProps> = ({ onSubmit, isLoading }) => {
 
         <form onSubmit={handleSubmit} className="space-y-6 relative z-10">
           
+          {/* Skills Indicator */}
+          <div className="flex flex-wrap gap-4 mb-4">
+            <div className="flex items-center gap-2 px-3 py-1 bg-brand-500/10 border border-brand-500/30 rounded-full text-[10px] font-bold text-brand-400 uppercase tracking-widest">
+              <span className="w-2 h-2 bg-brand-500 rounded-full animate-pulse"></span>
+              Market Research Skill
+            </div>
+            <div className="flex items-center gap-2 px-3 py-1 bg-purple-500/10 border border-purple-500/30 rounded-full text-[10px] font-bold text-purple-400 uppercase tracking-widest">
+              <span className="w-2 h-2 bg-purple-500 rounded-full animate-pulse"></span>
+              Persona Architect Skill
+            </div>
+            <div className="flex items-center gap-2 px-3 py-1 bg-emerald-500/10 border border-emerald-500/30 rounded-full text-[10px] font-bold text-emerald-400 uppercase tracking-widest">
+              <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+              Library Skill
+            </div>
+          </div>
+
           {/* Product Name */}
           <div className="space-y-2">
             <label className="block text-brand-300 text-sm font-semibold tracking-wider uppercase">

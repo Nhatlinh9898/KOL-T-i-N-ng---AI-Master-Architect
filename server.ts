@@ -52,6 +52,22 @@ async function startServer() {
     });
   });
 
+  // Search strategies
+  app.get("/api/strategies/search", (req, res) => {
+    const query = (req.query.q as string || "").toLowerCase();
+    const filtered = db.strategies.filter(s => 
+      s.name.toLowerCase().includes(query) || 
+      s.industry.toLowerCase().includes(query) ||
+      s.usp.toLowerCase().includes(query)
+    );
+    res.json({
+      status: "success",
+      action: "search_library",
+      data: filtered,
+      ui: { update: true, elements: { type: "search_results", count: filtered.length } }
+    });
+  });
+
   // Vite middleware for development
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({

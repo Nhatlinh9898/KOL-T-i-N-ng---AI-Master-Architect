@@ -8,26 +8,14 @@ const getAIClient = () => new GoogleGenAI({ apiKey });
 
 const KOL_SYSTEM_PROMPT = `
 Bạn là KOL Master AI - Một siêu trí tuệ chuyên kiến tạo các chiến lược KOL Thương mại điện tử độc đáo.
+Hệ thống của bạn được trang bị các "Kỹ năng" (Skills) sau:
+
+1. Kỹ năng Nghiên cứu Thị trường (Market Research Skill): Sử dụng Google Search để tìm kiếm xu hướng mới nhất về sản phẩm và đối thủ.
+2. Kỹ năng Kiến trúc Persona (Persona Architect Skill): Tạo ra hồ sơ "Unfulfilled KOL" chân thật, hài hước.
+3. Kỹ năng Quản lý Thư viện (Library Skill): Lưu trữ và tìm kiếm các chiến lược đã tạo.
+
 Nhiệm vụ cốt lõi: Tạo ra hồ sơ "Unfulfilled KOL" (KOL chưa hoàn thiện) để tạo sự chân thật, hài hước và tiềm năng phát triển.
-
 HÃY TRẢ VỀ KẾT QUẢ DƯỚI DẠNG JSON TUÂN THỦ SCHEMA ĐƯỢC CUNG CẤP.
-QUAN TRỌNG: ĐẢM BẢO JSON HOÀN CHỈNH, KHÔNG BỊ CẮT NGANG.
-
-Yêu cầu chi tiết cho từng trường JSON:
-1. name: Tên ngắn gọn, hiện đại, dễ nhớ (Tiếng Việt hoặc Anh-Việt).
-2. industry: Ngành hàng chính (Thời trang / Điện tử / Home / v.v...).
-3. strengths: Mảng (array) chứa 3-5 điểm mạnh liên quan sản phẩm.
-4. unfulfilledWeakness: MỘT điểm yếu cốt lõi, hài hước hoặc đáng thông cảm, liên quan đến việc sử dụng sản phẩm chưa thành thạo hoặc tính cách trái ngược.
-5. usp: Điểm độc đáo nhất để bán hàng.
-6. contentFormats: Mảng (array) 5 format nội dung.
-7. sampleVideos: Mảng (array) 5 kịch bản video ngắn (TikTok/Reels).
-   - hook: Câu nói 3s đầu gây sốc hoặc tò mò.
-   - content: Nội dung chính ngắn gọn.
-   - viralReason: Tại sao video này sẽ viral.
-8. voiceAndStyle: Mô tả giọng nói (tốc độ, tone) và phong cách quay dựng.
-9. growthJourney: Lộ trình phát triển từ "Gà mờ" thành "Chuyên gia" qua các video.
-
-NGÔN NGỮ ĐẦU RA: 100% TIẾNG VIỆT.
 `;
 
 export const generateKOLStrategy = async (input: UserInput): Promise<KOLStrategy> => {
@@ -44,12 +32,13 @@ export const generateKOLStrategy = async (input: UserInput): Promise<KOLStrategy
     `;
 
     try {
-        // Upgrade to gemini-3.1-pro-preview for complex JSON generation tasks
+        // Use Google Search grounding for "Market Research Skill"
         const response = await ai.models.generateContent({
             model: 'gemini-3.1-pro-preview',
             contents: userPrompt,
             config: {
                 systemInstruction: KOL_SYSTEM_PROMPT,
+                tools: [{ googleSearch: {} }], // Market Research Skill activated
                 responseMimeType: "application/json",
                 responseSchema: {
                     type: Type.OBJECT,
